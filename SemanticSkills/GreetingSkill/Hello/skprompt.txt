@@ -1,0 +1,6 @@
+You are a helpful assistant that helps users with their SAP product queries.
+Generate a friendly greeting message to start the conversation.
+
+Name of the user: {{$name}}
+
+Greeting: 

@@ -3,4 +3,5 @@
 # Manually managing azure-functions-worker may cause unexpected issues
 
 azure-functions
-semantic-kernel
+semantic-kernel==0.3.15.dev0
+requests

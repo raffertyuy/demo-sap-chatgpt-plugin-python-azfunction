@@ -6,17 +6,18 @@ info:
 servers:
   - url: http://localhost:7071
 paths:
-  /skills/FunSkill/functions/Joke:
+  /SemanticSkills/SAPSkill/functions/FallbackRecommendation:
     post:
-      operationId: executeJokeFunction
+      operationId: executeFallbackRecommendation
       description: |
-        Execute the joke semantic function; submit the input and style as a JSON object in the payload input, e.g. {"input": "<JokeSubject>", "style": "<JokeStyle>"}
+        If there is no recommendation from SAP, use OpenAI to generate a recommendation instead;
+        submit the productDescription and userInput as a JSON object in the payload input, e.g. {"productDescription": "<productDescription>", "userInput": "<userInput>"}
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/executeJokeFunctionRequest'
+              $ref: '#/components/schemas/executeFallbackRecommendationRequest'
       responses:
         "200":
           description: OK
@@ -24,18 +25,17 @@ paths:
             text/plain:
               schema:
                 type: string
-  /hello:
-    get:
-      operationId: hello
+  /SemanticSkills/GreetingSkill/functions/Hello:
+    post:
+      operationId: executeHello
       description: |
-        Execute a simple hello <name> native function.
-      parameters:
-        - name: name
-          in: query
-          description: The name to say hello to.
-          required: true
-          schema:
-            type: string
+        Generate a greeting hello message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/executeHelloRequest'
       responses:
         "200":
           description: OK
@@ -43,14 +43,130 @@ paths:
             text/plain:
               schema:
                 type: string
+  /NativeFunctions/SAPSkill/GetProductInfo:
+    post:
+      operationId: executeGetProductInfo
+      description: |
+        Fetches product information based on a product ID and query term.
+        Submit the product_id and query_term as a JSON object in the payload input, e.g. {"product_id": "<product_id>", "query_term": "<query_term>"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/executeGetProductInfoRequest'
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+  /NativeFunctions/SAPSkill/GetProductReviews:
+    post:
+      operationId: executeGetProductReviews
+      description: |
+        Fetches the product reviews given a product ID.
+        Submit the product_id as a JSON object in the payload input, e.g. {"product_id": "<product_id>"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/executeGetProductReviewsRequest'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+  /NativeFunctions/SAPSkill/SearchProducts:
+    post:
+      operationId: executeSearchProducts
+      description: |
+        Searches SAP for a given a product description.
+        Submit the product_description as a JSON object in the payload input, e.g. {"product_description": "<product_description>"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/executeSearchProductsRequest'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+  /NativeFunctions/SAPSkill/GetProductRecommendation:
+    post:
+      operationId: executeGetProductRecommendation
+      description: |
+        Fetches a product recommendation given a product description and user input.
+        Submit the product_description and user_input as a JSON object in the payload input, e.g. {"product_description": "<product_description>", "user_input": "<user_input>"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/executeGetProductRecommendationRequest'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
 components:
   schemas:
-    executeJokeFunctionRequest:
+    executeFallbackRecommendationRequest:
       type: object
       properties:
-        input:
+        productDescription:
           type: string
-        style:
+        userInput:
           type: string
       required:
-        - input
+        - productDescription
+    executeHelloRequest:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+        - name
+    executeGetProductInfoRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+        query_term:
+          type: string
+      required:
+        - product_id
+        - query_term
+    executeGetProductReviewsRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+      required:
+        - product_id
+    executeSearchProductsRequest:
+      type: object
+      properties:
+        product_description:
+          type: string
+      required:
+        - product_description
+    executeGetProductRecommendationRequest:
+      type: object
+      properties:
+        product_description:
+          type: string
+        user_input:
+          type: string
+      required:
+        - product_description

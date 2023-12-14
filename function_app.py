@@ -10,11 +10,13 @@ from semantic_kernel.connectors.ai.open_ai import (
 )
 from semantic_kernel.orchestration.context_variables import ContextVariables
 
+from SAPFunctions.api_helpers import APIHelpers
+
 useAzureOpenAI = True
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
-@app.route(route="skills/{skill_name}/functions/{function_name}")
+@app.route(route="SemanticSkills/{skill_name}/functions/{function_name}")
 def execute_semantic_function(req: func.HttpRequest) -> func.HttpResponse:
     # asyncio has problems running in existing event loops on windows and python 3.8 to 3.9.1
     if sys.platform == "win32" and (3, 8, 0) <= sys.version_info < (3, 9, 1):
@@ -29,7 +31,7 @@ def execute_semantic_function(req: func.HttpRequest) -> func.HttpResponse:
 
     kernel = create_kernel()
 
-    skills_directory = "skills"
+    skills_directory = "SemanticSkills"
     try:
         skill = kernel.import_semantic_skill_from_directory(
             skills_directory, skill_name
@@ -58,24 +60,87 @@ def execute_semantic_function(req: func.HttpRequest) -> func.HttpResponse:
 
     return func.HttpResponse(str(result))
 
-@app.route(route="hello")
-def hello(req: func.HttpRequest) -> func.HttpResponse:
-    name = req.params.get('name')
-    if not name:
-        try:
-            req_body = req.get_json()
-        except ValueError:
-            pass
-        else:
-            name = req_body.get('name')
 
-    if name:
-        return func.HttpResponse(f"Hello, {name} from a Python native function!")
-    else:
+@app.route(route="NativeFunctions/SAPSkill/GetProductInfo")
+def get_product_info(req: func.HttpRequest) -> func.HttpResponse:
+    logging.info('get_product_info NativeFunction called')
+    
+    request_data = req.get_json()
+    product_id = request_data.get('product_id')
+    query_term = request_data.get('query_term')
+    
+    if not product_id:
         return func.HttpResponse(
-             "This Python native function executed successfully. Pass a name in the query string or in the request body for a personalized response.",
-             status_code=200
+            "Error: product_id is required",
+            status_code=400,
+            mimetype="text/plain"
         )
+    
+    if not query_term:
+        return func.HttpResponse(
+            "Error: query_term is required",
+            status_code=400,
+            mimetype="text/plain"
+        )
+    
+    response = APIHelpers.get_product_info(product_id, query_term)
+    return func.HttpResponse(response, status_code=200, mimetype="text/plain")
+
+
+@app.route(route="NativeFunctions/SAPSkill/GetProductReviews")
+def get_product_reviews(req: func.HttpRequest) -> func.HttpResponse:
+    logging.info('get_product_reviews NativeFunction called')
+    
+    request_data = req.get_json()
+    product_id = request_data.get('product_id')
+    
+    if not product_id:
+        return func.HttpResponse(
+            "Error: product_id is required",
+            status_code=400,
+            mimetype="text/plain"
+        )
+    
+    response = APIHelpers.get_product_reviews(product_id)
+    return func.HttpResponse(response, status_code=200, mimetype="application/json")
+
+
+@app.route(route="NativeFunctions/SAPSkill/SearchProducts")
+def search_sap_es5(req: func.HttpRequest) -> func.HttpResponse:
+    logging.info('search_sap_es5 NativeFunction called')
+    
+    request_data = req.get_json()
+    product_description = request_data.get('product_description')
+    
+    if not product_description:
+        return func.HttpResponse(
+            "Error: product_description is required",
+            status_code=400,
+            mimetype="text/plain"
+        )
+    
+    response = APIHelpers.search_sap_es5(product_description)
+    return func.HttpResponse(response, status_code=200, mimetype="application/json")
+
+
+@app.route(route="NativeFunctions/SAPSkill/GetProductRecommendation")
+def get_product_recommendation(req: func.HttpRequest) -> func.HttpResponse:
+    logging.info('get_product_recommendation NativeFunction called')
+    
+    request_data = req.get_json()
+    product_description = request_data.get('product_description')
+    user_input = request_data.get('user_input')
+    
+    if not product_description:
+        return func.HttpResponse(
+            "Error: product_description is required",
+            status_code=400,
+            mimetype="text/plain"
+        )
+    
+    response = APIHelpers.get_product_recommendation(product_description, user_input)
+    return func.HttpResponse(response, status_code=200, mimetype="application/json")
+
 
 @app.route(".well-known/ai-plugin.json", methods=["GET"])
 def get_ai_plugin(req: func.HttpRequest) -> func.HttpResponse:
@@ -92,11 +157,13 @@ def get_logo(req: func.HttpRequest) -> func.HttpResponse:
     
     return func.HttpResponse(file_data, status_code=200, mimetype="image/png")
 
+
 @app.route("openapi.yaml", methods=["GET"])
 def get_openapi(req: func.HttpRequest) -> func.HttpResponse:
     with open("./openapi.yaml", "r") as f:
         text = f.read()
         return func.HttpResponse(text, status_code=200, mimetype="text/yaml")
+
 
 def create_kernel():
     kernel = sk.Kernel()
@@ -104,15 +171,18 @@ def create_kernel():
     # Configure AI service used by the kernel. Load settings from the .env file.
     if useAzureOpenAI:
         if pathlib.Path(".env").is_file():
+            logging.info(".env file found. Loading...")
             deployment, api_key, endpoint = sk.azure_openai_settings_from_dot_env()
         else:
             # Get from Azure Function settings
             logging.error(".env file not found")
+            
         kernel.add_text_completion_service(
             "dv", AzureTextCompletion(deployment, endpoint, api_key)
         )
     else:
         if pathlib.Path(".env").is_file():
+            logging.info(".env file found. Loading...")
             api_key, org_id = sk.openai_settings_from_dot_env()
         else:
             # Get from Azure Function settings

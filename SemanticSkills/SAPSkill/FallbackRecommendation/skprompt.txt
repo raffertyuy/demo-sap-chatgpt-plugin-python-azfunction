@@ -1,0 +1,9 @@
+Generate a recommendation that is similar to the product description below, and based on the user input provided.
+
+PRODUCT RECOMMENDATION:
+{{$productDescription}}
+
+USER INPUT:
+{{$userInput}}
+
+RECOMMENDATION:

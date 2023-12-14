@@ -1,9 +1,9 @@
 {
   "schema_version": "v1",
-  "name_for_human": "Fun Plugin",
-  "name_for_model": "FunPlugin",
-  "description_for_human": "Execute fun skills such as jokes, excuses and limericks.",
-  "description_for_model": "A plugin for using semantic kernel fun skills.",
+  "name_for_human": "SAP Products Plugin",
+  "name_for_model": "SapProductsPlugin",
+  "description_for_human": "Perform product queries in the SAP system.",
+  "description_for_model": "A plugin for executing product queries to SAP.",
   "auth": {
       "type": "none"
   },
